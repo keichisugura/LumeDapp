@@ -1,0 +1,153 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumera</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Manrope', sans-serif;
+      color: #fff;
+    }
+
+    .card {
+      width: 90%;
+      max-width: 420px;
+      padding: 36px;
+      border-radius: 22px;
+      background: #0b0b0b;
+      border: 1px solid rgba(255,255,255,0.06);
+      box-shadow: 0 40px 120px rgba(0,0,0,0.9);
+    }
+
+    h1 {
+      margin: 0 0 28px;
+      font-size: 1.4rem;
+      font-weight: 600;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      border-radius: 14px;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      background: #19f3c3;
+      color: #000;
+      cursor: pointer;
+      box-shadow: 0 18px 40px rgba(25,243,195,0.25);
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255,255,255,0.08);
+      margin: 28px 0;
+    }
+
+    .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 6px;
+    }
+
+    .value {
+      font-size: 0.95rem;
+      word-break: break-all;
+    }
+
+    .balance {
+      font-size: 1.9rem;
+      font-weight: 700;
+    }
+
+    .status {
+      margin-top: 18px;
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.6);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>Lumera</h1>
+
+    <button id="connectBtn">Connect Wallet</button>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="label">Address</div>
+      <div class="value" id="address">—</div>
+    </div>
+
+    <div style="margin-top:18px;">
+      <div class="label">Balance</div>
+      <div class="balance" id="balance">—</div>
+    </div>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const btn = document.getElementById("connectBtn");
+
+    btn.addEventListener("click", connectWallet);
+
+    async function connectWallet() {
+      const status = document.getElementById("status");
+      const addressEl = document.getElementById("address");
+      const balanceEl = document.getElementById("balance");
+
+      if (!window.keplr) {
+        status.innerText = "Keplr wallet not detected";
+        return;
+      }
+
+      const chainId = "lumera-mainnet-1";
+      const lcd = "https://lcd.lumera.io";
+      const denom = "ulume";
+
+      try {
+        status.innerText = "Connecting…";
+
+        await window.keplr.enable(chainId);
+        const key = await window.keplr.getKey(chainId);
+        const address = key.bech32Address;
+
+        addressEl.innerText = address;
+
+        const res = await fetch(
+          `${lcd}/cosmos/bank/v1beta1/balances/${address}`
+        );
+        const data = await res.json();
+
+        const coin = data.balances.find(c => c.denom === denom);
+        const amount = coin ? (Number(coin.amount) / 1_000_000).toFixed(4) : "0.0000";
+
+        balanceEl.innerText = amount + " LUME";
+        status.innerText = "Connected";
+
+      } catch (err) {
+        console.error(err);
+        status.innerText = "Connection failed";
+      }
+    }
+  </script>
+
+</body>
+</html>
